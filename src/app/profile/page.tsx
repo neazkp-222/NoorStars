@@ -8,16 +8,31 @@ import {
   BookOpen,
   Flame,
   Zap,
-  Coins,
   Award,
   Settings,
   Shield,
   Lock,
   ChevronRight,
+  PenTool,
+  Target,
+  Wallet,
 } from "lucide-react";
-import { badges, surahs } from "@/data/quran";
+import {
+  badges,
+  surahs,
+  currentKid,
+  tajweedRules,
+  arabicLetters,
+  formatSAR,
+} from "@/data/quran";
 
-type BadgeCategory = "all" | "memorization" | "consistency" | "community" | "special";
+type BadgeCategory =
+  | "all"
+  | "memorization"
+  | "consistency"
+  | "community"
+  | "tajweed"
+  | "special";
 
 const rarityColors: Record<string, string> = {
   common: "bg-gray-200 text-gray-700",
@@ -26,11 +41,11 @@ const rarityColors: Record<string, string> = {
   legendary: "bg-yellow-200 text-yellow-700",
 };
 
-const rarityBorder: Record<string, string> = {
-  common: "border-gray-300",
-  rare: "border-blue-400",
-  epic: "border-purple-400",
-  legendary: "border-yellow-400",
+const rarityBorderColor: Record<string, string> = {
+  common: "border-gray-400",
+  rare: "border-[#4DB8FF]",
+  epic: "border-[#7C5CBF]",
+  legendary: "border-[#FFD700]",
 };
 
 export default function ProfilePage() {
@@ -40,6 +55,11 @@ export default function ProfilePage() {
   const totalBadges = badges.length;
 
   const memorizedSurahs = surahs.filter((s) => s.memorized === s.verses).length;
+  const masteredLetters = arabicLetters.filter((l) => l.mastered).length;
+
+  const avgTajweedScore = Math.round(
+    tajweedRules.reduce((sum, r) => sum + r.score, 0) / tajweedRules.length
+  );
 
   const filteredBadges =
     activeFilter === "all"
@@ -51,77 +71,173 @@ export default function ProfilePage() {
     { label: "Memorization", value: "memorization" },
     { label: "Consistency", value: "consistency" },
     { label: "Community", value: "community" },
+    { label: "Tajweed", value: "tajweed" },
     { label: "Special", value: "special" },
   ];
 
+  function getScoreColor(score: number): string {
+    if (score >= 80) return "#00C896";
+    if (score >= 60) return "#FFD700";
+    return "#FF6EB4";
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-teal-50 pb-24">
-      {/* Profile Header Card */}
-      <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-b-3xl px-6 pt-10 pb-8 text-white shadow-lg">
+      {/* Profile Header */}
+      <div
+        className="rounded-b-3xl px-6 pt-10 pb-8 text-white shadow-lg"
+        style={{ background: "linear-gradient(135deg, #00C896, #00a07a)" }}
+      >
         <div className="flex flex-col items-center text-center">
           <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center text-5xl shadow-md mb-4">
-            <span>&#11088;</span>
+            {currentKid.avatarEmoji}
           </div>
-          <h1 className="text-2xl font-bold">Ahmad Ibrahim</h1>
-          <p className="text-emerald-100 text-sm mt-1 flex items-center gap-1">
+          <h1 className="text-2xl font-bold">{currentKid.displayName}</h1>
+          <p className="text-white/80 text-sm mt-1 flex items-center gap-1">
             <Star className="w-4 h-4" />
-            Level 12 Quran Explorer
+            Level {currentKid.level} Quran Explorer
           </p>
-          <div className="flex items-center gap-3 mt-4 text-sm text-emerald-100">
-            <span className="font-semibold text-white">20 Surahs</span>
+          <div className="flex items-center gap-3 mt-4 text-sm text-white/80">
+            <span className="font-semibold text-white">
+              {memorizedSurahs} Surahs
+            </span>
             <span>|</span>
-            <span className="font-semibold text-white">15 Day Streak</span>
+            <span className="font-semibold text-white">
+              {currentKid.streakDays} Day Streak
+            </span>
             <span>|</span>
-            <span className="font-semibold text-white">8,750 XP</span>
+            <span className="font-semibold text-white">
+              {currentKid.xp.toLocaleString()} XP
+            </span>
           </div>
-          <button className="mt-4 px-4 py-1.5 border border-white/60 rounded-full text-xs font-medium hover:bg-white/10 transition flex items-center gap-1">
-            <User className="w-3.5 h-3.5" />
-            Edit Profile
-          </button>
+          <div className="mt-3 flex items-center gap-1.5 bg-white/20 rounded-full px-4 py-1.5">
+            <Wallet className="w-4 h-4" />
+            <span className="text-sm font-semibold">
+              {formatSAR(currentKid.walletHalalas)}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="px-4 mt-6 space-y-6 max-w-lg mx-auto">
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <BookOpen className="w-4 h-4 text-blue-600" />
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                style={{ backgroundColor: "#00C89620" }}
+              >
+                <BookOpen className="w-4 h-4" style={{ color: "#00C896" }} />
               </div>
-              <span className="text-xs text-gray-500 font-medium">Surahs Memorized</span>
+              <span className="text-xs text-gray-500 font-medium">Surahs</span>
             </div>
-            <p className="text-2xl font-bold text-blue-700">{memorizedSurahs}/114</p>
+            <p className="text-2xl font-bold" style={{ color: "#00C896" }}>
+              {memorizedSurahs}
+              <span className="text-sm font-normal text-gray-400">/114</span>
+            </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-amber-100">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-purple-100">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
-                <Zap className="w-4 h-4 text-amber-600" />
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                style={{ backgroundColor: "#7C5CBF20" }}
+              >
+                <PenTool className="w-4 h-4" style={{ color: "#7C5CBF" }} />
               </div>
-              <span className="text-xs text-gray-500 font-medium">Total XP</span>
+              <span className="text-xs text-gray-500 font-medium">Letters</span>
             </div>
-            <p className="text-2xl font-bold text-amber-700">8,750</p>
+            <p className="text-2xl font-bold" style={{ color: "#7C5CBF" }}>
+              {masteredLetters}
+              <span className="text-sm font-normal text-gray-400">/28</span>
+            </p>
           </div>
 
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-orange-100">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                <Flame className="w-4 h-4 text-orange-600" />
+                <Flame className="w-4 h-4 text-orange-500" />
               </div>
-              <span className="text-xs text-gray-500 font-medium">Current Streak</span>
+              <span className="text-xs text-gray-500 font-medium">Streak</span>
             </div>
-            <p className="text-2xl font-bold text-orange-700">15 days</p>
+            <p className="text-2xl font-bold text-orange-500">
+              {currentKid.streakDays}
+              <span className="text-sm font-normal text-gray-400"> days</span>
+            </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-yellow-100">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
-                <Coins className="w-4 h-4 text-emerald-600" />
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                style={{ backgroundColor: "#FFD70020" }}
+              >
+                <Wallet className="w-4 h-4" style={{ color: "#FFD700" }} />
               </div>
-              <span className="text-xs text-gray-500 font-medium">Coins</span>
+              <span className="text-xs text-gray-500 font-medium">Wallet</span>
             </div>
-            <p className="text-2xl font-bold text-emerald-700">350</p>
+            <p className="text-2xl font-bold" style={{ color: "#b8960c" }}>
+              {formatSAR(currentKid.walletHalalas)}
+            </p>
+          </div>
+        </div>
+
+        {/* Tajweed Passport */}
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div
+            className="px-5 py-4"
+            style={{
+              background: "linear-gradient(135deg, #7C5CBF, #5a3d99)",
+            }}
+          >
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <Target className="w-5 h-5" />
+              Tajweed Passport 🎯
+            </h2>
+          </div>
+          <div className="p-5 space-y-4">
+            {tajweedRules.map((rule) => (
+              <div key={rule.id}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-gray-700">
+                      {rule.name}
+                    </span>
+                    <span className="text-sm text-gray-400">
+                      {rule.nameArabic}
+                    </span>
+                  </div>
+                  <span
+                    className="text-sm font-bold"
+                    style={{ color: getScoreColor(rule.score) }}
+                  >
+                    {rule.score}%
+                  </span>
+                </div>
+                <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${rule.score}%`,
+                      backgroundColor: getScoreColor(rule.score),
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
+              <span className="text-sm font-semibold text-gray-600">
+                Average Score
+              </span>
+              <span
+                className="text-lg font-bold"
+                style={{ color: getScoreColor(avgTajweedScore) }}
+              >
+                {avgTajweedScore}%
+              </span>
+            </div>
           </div>
         </div>
 
@@ -129,7 +245,7 @@ export default function ProfilePage() {
         <div className="bg-white rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-              <Award className="w-5 h-5 text-purple-500" />
+              <Award className="w-5 h-5" style={{ color: "#7C5CBF" }} />
               My Badges ({earnedCount}/{totalBadges})
             </h2>
           </div>
@@ -142,9 +258,14 @@ export default function ProfilePage() {
                 onClick={() => setActiveFilter(tab.value)}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                   activeFilter === tab.value
-                    ? "bg-purple-500 text-white shadow-sm"
+                    ? "text-white shadow-sm"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
+                style={
+                  activeFilter === tab.value
+                    ? { backgroundColor: "#7C5CBF" }
+                    : undefined
+                }
               >
                 {tab.label}
               </button>
@@ -158,9 +279,10 @@ export default function ProfilePage() {
                 key={badge.id}
                 className={`relative rounded-xl border-2 p-3 text-center transition ${
                   badge.earned
-                    ? `${rarityBorder[badge.rarity]} bg-white hover:shadow-md`
-                    : "border-gray-200 bg-gray-50 opacity-50 grayscale"
+                    ? `${rarityBorderColor[badge.rarity]} bg-white hover:shadow-md`
+                    : "border-gray-200 bg-gray-50 grayscale"
                 }`}
+                style={badge.earned ? undefined : { opacity: 0.5 }}
               >
                 {!badge.earned && (
                   <div className="absolute inset-0 flex items-center justify-center z-10">
@@ -170,7 +292,9 @@ export default function ProfilePage() {
                   </div>
                 )}
                 <div className="text-3xl mb-1">{badge.icon}</div>
-                <p className="text-xs font-bold text-gray-800 leading-tight">{badge.name}</p>
+                <p className="text-xs font-bold text-gray-800 leading-tight">
+                  {badge.name}
+                </p>
                 <p className="text-[10px] text-gray-500 mt-0.5 leading-tight">
                   {badge.description}
                 </p>
@@ -185,33 +309,31 @@ export default function ProfilePage() {
         </div>
 
         {/* Jannah Garden Preview */}
-        <div className="bg-gradient-to-br from-green-100 via-emerald-50 to-teal-100 rounded-2xl p-5 shadow-sm border border-green-200">
+        <div
+          className="rounded-2xl p-5 shadow-sm border border-green-200"
+          style={{
+            background:
+              "linear-gradient(135deg, #dcfce7, #d1fae5, #ccfbf1)",
+          }}
+        >
           <h2 className="text-lg font-bold text-green-800 mb-3">
-            My Jannah Garden <span className="ml-1">&#127796;</span>
+            My Jannah Garden 🌳
           </h2>
           <div className="bg-white/60 rounded-xl p-4 text-center mb-3">
             <div className="text-4xl leading-relaxed tracking-widest">
-              <span>&#127795;</span>
-              <span>&#127800;</span>
-              <span>&#127802;</span>
-              <span>&#127795;</span>
-              <span>&#129419;</span>
-              <span>&#127752;</span>
+              🌳🌸🌺🌳🦋🌈
             </div>
             <div className="text-3xl leading-relaxed tracking-widest mt-1">
-              <span>&#127800;</span>
-              <span>&#127795;</span>
-              <span>&#127802;</span>
-              <span>&#127795;</span>
-              <span>&#127800;</span>
+              🌸🌳🌺🌳🌸
             </div>
           </div>
           <p className="text-sm text-green-700 font-medium text-center mb-3">
-            Level 12 - 5 decorations unlocked
+            Level {currentKid.level} - 5 decorations
           </p>
           <Link
             href="/garden"
-            className="block w-full text-center bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 rounded-xl transition shadow-sm"
+            className="block w-full text-center text-white font-bold py-2.5 rounded-xl transition shadow-sm hover:opacity-90"
+            style={{ backgroundColor: "#00C896" }}
           >
             Visit Garden
           </Link>

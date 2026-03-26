@@ -3,23 +3,21 @@
 import { useState } from "react";
 import {
   Gift,
-  Coins,
-  PiggyBank,
+  Wallet,
   ShoppingCart,
   Star,
   ChevronRight,
   Check,
+  ArrowUpRight,
+  ArrowDownRight,
+  Clock,
 } from "lucide-react";
-import { rewards } from "@/data/quran";
-
-interface Reward {
-  id: string;
-  name: string;
-  description: string;
-  cost: number;
-  icon: string;
-  category: "toys" | "outings" | "treats" | "digital";
-}
+import {
+  rewards,
+  currentKid,
+  walletTransactions,
+  formatSAR,
+} from "@/data/quran";
 
 const categories = [
   { key: "all", label: "All" },
@@ -29,88 +27,101 @@ const categories = [
   { key: "digital", label: "Digital \uD83C\uDFAE" },
 ];
 
-const recentRedemptions = [
-  { name: "Park Day", timeAgo: "3 days ago" },
-  { name: "Game Time", timeAgo: "1 week ago" },
-];
+const typeBadge: Record<string, { label: string; color: string }> = {
+  topup: { label: "Top Up", color: "bg-blue-100 text-blue-700" },
+  reward: { label: "Reward", color: "bg-green-100 text-green-700" },
+  purchase: { label: "Purchase", color: "bg-red-100 text-red-700" },
+  gift: { label: "Gift", color: "bg-purple-100 text-purple-700" },
+  pledge_refund: { label: "Refund", color: "bg-gray-100 text-gray-700" },
+};
 
 export default function RewardsPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
-  const userCoins = 350;
-  const savingsGoal = 500;
-  const savedCoins = 200;
+  const walletHalalas = currentKid.walletHalalas;
+  const savingsGoalHalalas = 5000;
+  const savingsProgress = Math.min(
+    (walletHalalas / savingsGoalHalalas) * 100,
+    100
+  );
 
-  const filteredRewards: Reward[] =
+  const filteredRewards =
     activeCategory === "all"
       ? rewards
-      : rewards.filter((r: Reward) => r.category === activeCategory);
+      : rewards.filter((r) => r.category === activeCategory);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-50 via-yellow-50 to-orange-50 pb-24">
       {/* Header */}
-      <div className="bg-gradient-to-r from-amber-500 to-yellow-500 px-5 pt-12 pb-6 rounded-b-3xl shadow-lg">
+      <div
+        className="px-5 pt-12 pb-6 rounded-b-3xl shadow-lg"
+        style={{
+          background: "linear-gradient(135deg, #FFD700, #f5c800)",
+        }}
+      >
         <div className="flex items-center gap-3">
           <Gift className="w-8 h-8 text-white" />
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
             Rewards Store {"\uD83C\uDF81"}
           </h1>
         </div>
-        <p className="text-amber-100 mt-1 text-sm font-medium ml-11">
-          Spend your hard-earned coins!
+        <p className="text-yellow-100 mt-1 text-sm font-medium ml-11">
+          Spend your hard-earned halalas!
         </p>
       </div>
 
       <div className="px-4 -mt-4 space-y-6">
-        {/* Coin Balance Card */}
-        <div className="bg-gradient-to-br from-amber-400 to-yellow-500 rounded-3xl p-5 shadow-xl border-2 border-yellow-300">
+        {/* Wallet Balance Card */}
+        <div className="bg-gradient-to-br from-[#00C896] to-emerald-600 rounded-3xl p-5 shadow-xl border-2 border-emerald-400">
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <Coins className="w-5 h-5 text-yellow-900" />
-                <p className="text-yellow-900 font-bold text-sm uppercase tracking-wide">
-                  Your Coins
+                <Wallet className="w-5 h-5 text-emerald-100" />
+                <p className="text-emerald-100 font-bold text-sm uppercase tracking-wide">
+                  {"\uD83D\uDCB0"} Your Wallet
                 </p>
               </div>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-5xl font-black text-white drop-shadow-md">
-                  350
+              <div className="flex items-baseline gap-2 mt-2">
+                <span className="text-4xl font-black text-white drop-shadow-md">
+                  {formatSAR(walletHalalas)}
                 </span>
-                <span className="text-3xl">{"\uD83E\uDE99"}</span>
               </div>
-              <p className="text-yellow-800 text-xs font-semibold mt-1">
-                {"\u2728"} Earn more by memorizing!
+              <p className="text-emerald-200 text-xs font-semibold mt-1">
+                1 SAR = 100 halalas
               </p>
             </div>
-            <div className="bg-white/30 rounded-2xl p-3 backdrop-blur-sm">
-              <ShoppingCart className="w-10 h-10 text-yellow-900" />
+            <div className="bg-white/20 rounded-2xl p-3 backdrop-blur-sm">
+              <ShoppingCart className="w-10 h-10 text-white" />
             </div>
           </div>
 
-          {/* Piggy Bank Savings Goal */}
-          <div className="mt-4 bg-white/25 rounded-2xl p-4 backdrop-blur-sm">
+          {/* Savings Goal */}
+          <div className="mt-4 bg-white/20 rounded-2xl p-4 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2">
-              <PiggyBank className="w-5 h-5 text-yellow-900" />
-              <p className="text-yellow-900 font-bold text-sm">
-                Savings Goal {"\uD83D\uDC37"}
-              </p>
+              <Star className="w-5 h-5 text-yellow-300 fill-yellow-300" />
+              <p className="text-white font-bold text-sm">Savings Goal</p>
             </div>
-            <div className="flex items-center justify-between text-yellow-900 text-xs font-bold mb-1">
-              <span>{savedCoins} coins saved</span>
-              <span>{savingsGoal} coins goal</span>
+            <div className="flex items-center justify-between text-emerald-100 text-xs font-bold mb-1">
+              <span>
+                {walletHalalas} / {savingsGoalHalalas} halalas
+              </span>
+              <span>{Math.round(savingsProgress)}%</span>
             </div>
-            <div className="w-full bg-yellow-200/60 rounded-full h-4 overflow-hidden">
+            <div className="w-full bg-white/20 rounded-full h-4 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-orange-400 to-amber-300 h-full rounded-full transition-all duration-500 flex items-center justify-end pr-1"
-                style={{ width: `${(savedCoins / savingsGoal) * 100}%` }}
+                className="h-full rounded-full transition-all duration-500 flex items-center justify-end pr-1"
+                style={{
+                  width: `${savingsProgress}%`,
+                  background: "linear-gradient(90deg, #FFD700, #f5c800)",
+                }}
               >
                 <span className="text-[10px] font-bold text-yellow-900">
-                  {Math.round((savedCoins / savingsGoal) * 100)}%
+                  {Math.round(savingsProgress)}%
                 </span>
               </div>
             </div>
-            <p className="text-yellow-800 text-xs mt-1 font-medium text-center">
-              {savingsGoal - savedCoins} more coins to reach your goal!
+            <p className="text-emerald-100 text-xs mt-2 font-medium text-center">
+              Goal: {formatSAR(savingsGoalHalalas)} for LEGO Set
             </p>
           </div>
         </div>
@@ -123,9 +134,14 @@ export default function RewardsPage() {
               onClick={() => setActiveCategory(cat.key)}
               className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-200 shadow-sm ${
                 activeCategory === cat.key
-                  ? "bg-amber-500 text-white shadow-amber-300 scale-105"
-                  : "bg-white text-amber-700 border-2 border-amber-200 hover:border-amber-400"
+                  ? "text-white shadow-emerald-300 scale-105"
+                  : "bg-white text-gray-700 border-2 border-gray-200 hover:border-emerald-400"
               }`}
+              style={
+                activeCategory === cat.key
+                  ? { background: "#00C896" }
+                  : undefined
+              }
             >
               {cat.label}
             </button>
@@ -135,15 +151,15 @@ export default function RewardsPage() {
         {/* Reward Cards Grid */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-            <h2 className="text-lg font-extrabold text-amber-900">
+            <Star className="w-5 h-5 fill-yellow-400" style={{ color: "#FFD700" }} />
+            <h2 className="text-lg font-extrabold text-gray-900">
               Available Rewards
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {filteredRewards.map((reward: Reward) => {
-              const canAfford = userCoins >= reward.cost;
-              const coinsNeeded = reward.cost - userCoins;
+            {filteredRewards.map((reward) => {
+              const canAfford = reward.costHalalas <= walletHalalas;
+              const deficit = reward.costHalalas - walletHalalas;
 
               return (
                 <div
@@ -159,6 +175,12 @@ export default function RewardsPage() {
                     <h3 className="font-extrabold text-gray-800 text-sm leading-tight">
                       {reward.name}
                     </h3>
+                    <p
+                      className="text-gray-400 text-xs mt-0.5 font-medium"
+                      dir="rtl"
+                    >
+                      {reward.nameArabic}
+                    </p>
                     <p className="text-gray-500 text-xs mt-1 leading-snug">
                       {reward.description}
                     </p>
@@ -166,14 +188,19 @@ export default function RewardsPage() {
 
                   <div className="mt-3 text-center">
                     <div className="flex items-center justify-center gap-1 mb-2">
-                      <Coins className="w-4 h-4 text-amber-500" />
-                      <span className="font-black text-amber-600 text-lg">
-                        {reward.cost}
+                      <span
+                        className="font-black text-lg"
+                        style={{ color: "#00C896" }}
+                      >
+                        {formatSAR(reward.costHalalas)}
                       </span>
                     </div>
 
                     {canAfford ? (
-                      <button className="w-full bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-sm py-2 px-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 flex items-center justify-center gap-1">
+                      <button
+                        className="w-full text-white font-bold text-sm py-2 px-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 flex items-center justify-center gap-1"
+                        style={{ background: "#00C896" }}
+                      >
                         <ShoppingCart className="w-3.5 h-3.5" />
                         Redeem
                       </button>
@@ -186,7 +213,7 @@ export default function RewardsPage() {
                           Redeem
                         </button>
                         <p className="text-red-400 text-xs font-semibold mt-1">
-                          Need {Math.abs(coinsNeeded)} more coins
+                          Need {formatSAR(deficit)} more
                         </p>
                       </div>
                     )}
@@ -197,36 +224,107 @@ export default function RewardsPage() {
           </div>
         </div>
 
-        {/* Recent Redemptions */}
+        {/* Transaction History */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Check className="w-5 h-5 text-green-500" />
-            <h2 className="text-lg font-extrabold text-amber-900">
-              Recent Redemptions
+            <Check className="w-5 h-5" style={{ color: "#00C896" }} />
+            <h2 className="text-lg font-extrabold text-gray-900">
+              Recent Transactions
             </h2>
           </div>
           <div className="space-y-2">
-            {recentRedemptions.map((item, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-2xl px-4 py-3 shadow-sm border-2 border-green-100 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-green-100 rounded-full p-2">
-                    <Check className="w-4 h-4 text-green-600" />
+            {walletTransactions.map((tx) => {
+              const isPositive = tx.amountHalalas >= 0;
+              const badge = typeBadge[tx.type] || typeBadge.reward;
+
+              return (
+                <div
+                  key={tx.id}
+                  className="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-100 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`rounded-full p-2 ${
+                        isPositive ? "bg-green-100" : "bg-red-100"
+                      }`}
+                    >
+                      {isPositive ? (
+                        <ArrowUpRight className="w-4 h-4 text-green-600" />
+                      ) : (
+                        <ArrowDownRight className="w-4 h-4 text-red-600" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 text-sm">
+                        {tx.description}
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="text-gray-400 text-xs">{tx.createdAt}</p>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.color}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-bold text-gray-800 text-sm">
-                      {item.name}
-                    </p>
-                    <p className="text-gray-400 text-xs">
-                      Redeemed {item.timeAgo} {"\u2705"}
-                    </p>
-                  </div>
+                  <span
+                    className={`font-black text-sm ${
+                      isPositive ? "text-green-600" : "text-red-500"
+                    }`}
+                  >
+                    {isPositive ? "+" : ""}
+                    {formatSAR(tx.amountHalalas)}
+                  </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-gray-300" />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Pending Approvals */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="w-5 h-5" style={{ color: "#7C5CBF" }} />
+            <h2 className="text-lg font-extrabold text-gray-900">
+              Pending Approvals
+            </h2>
+          </div>
+          <div
+            className="rounded-2xl p-4 shadow-md border-2"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(124,92,191,0.08), rgba(124,92,191,0.15))",
+              borderColor: "rgba(124,92,191,0.3)",
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div
+                  className="rounded-full p-2"
+                  style={{ background: "rgba(124,92,191,0.15)" }}
+                >
+                  <Clock className="w-5 h-5" style={{ color: "#7C5CBF" }} />
+                </div>
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">
+                    {"\u23F3"} Waiting for Baba&apos;s approval
+                  </p>
+                  <p className="text-gray-500 text-xs mt-0.5">
+                    Game Time &mdash; {formatSAR(250)}
+                  </p>
+                </div>
               </div>
-            ))}
+              <span
+                className="text-xs font-bold px-3 py-1 rounded-full"
+                style={{
+                  background: "rgba(124,92,191,0.15)",
+                  color: "#7C5CBF",
+                }}
+              >
+                Pending
+              </span>
+            </div>
           </div>
         </div>
       </div>

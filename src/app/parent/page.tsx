@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Lock,
-  DollarSign,
+  Wallet,
   Plus,
   Clock,
   Target,
@@ -15,17 +15,45 @@ import {
   Eye,
   TrendingUp,
   Calendar,
+  Check,
+  X,
 } from "lucide-react";
 import { useState } from "react";
+import { currentKid, walletTransactions, formatSAR } from "@/data/quran";
 
 export default function ParentDashboard() {
   const [allowCommunity, setAllowCommunity] = useState(true);
   const [allowVideoUploads, setAllowVideoUploads] = useState(false);
-  const [notificationSounds, setNotificationSounds] = useState(true);
+  const [screenLimit, setScreenLimit] = useState(true);
+  const [autoTopUp, setAutoTopUp] = useState(false);
 
   const weeklyData = [30, 45, 20, 60, 35, 50, 40];
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const maxMinutes = Math.max(...weeklyData);
+
+  const tajweedRules: { name: string; nameArabic: string; key: string }[] = [
+    { name: "Ghunna", nameArabic: "غنة", key: "ghunna" },
+    { name: "Ikhfa", nameArabic: "إخفاء", key: "ikhfa" },
+    { name: "Idgham", nameArabic: "إدغام", key: "idgham" },
+    { name: "Iqlab", nameArabic: "إقلاب", key: "iqlab" },
+    { name: "Izhar", nameArabic: "إظهار", key: "izhar" },
+    { name: "Madd", nameArabic: "مد", key: "madd" },
+    { name: "Qalqalah", nameArabic: "قلقلة", key: "qalqalah" },
+  ];
+
+  function getTajweedColor(score: number): string {
+    if (score >= 85) return "#00C896";
+    if (score >= 70) return "#FFD700";
+    if (score >= 55) return "#f59e0b";
+    return "#ef4444";
+  }
+
+  function getBarColor(minutes: number): string {
+    if (minutes >= 50) return "#00C896";
+    if (minutes >= 40) return "#7C5CBF";
+    if (minutes >= 30) return "#3b82f6";
+    return "#FFD700";
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-stone-100">
@@ -42,12 +70,11 @@ export default function ParentDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold text-slate-800">
-                  Parent Dashboard
+                  Parent Dashboard 🔐
                 </h1>
-                <Lock className="w-5 h-5 text-amber-600" />
               </div>
               <p className="text-sm text-slate-500">
-                Monitor and manage Ahmad&apos;s progress
+                Monitor {currentKid.displayName}&apos;s progress
               </p>
             </div>
           </div>
@@ -59,107 +86,209 @@ export default function ParentDashboard() {
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Child Summary Card */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <div className="flex items-start justify-between">
+        <section className="bg-white rounded-2xl shadow-sm border-l-4 border-[#00C896] p-6">
+          <div className="flex items-start justify-between flex-wrap gap-3">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-white text-2xl font-bold shadow-md">
-                A
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#00C896] to-emerald-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">
+                {currentKid.avatarEmoji}
               </div>
               <div>
                 <h2 className="text-xl font-bold text-slate-800">
-                  Ahmad Ibrahim
+                  {currentKid.displayName}
                 </h2>
-                <p className="text-sm text-slate-500">Age 9</p>
+                <p className="text-sm text-slate-500">
+                  Level {currentKid.level} &bull; {currentKid.xp.toLocaleString()} XP
+                </p>
               </div>
             </div>
             <span className="text-sm bg-emerald-50 text-emerald-700 font-medium px-3 py-1 rounded-full border border-emerald-200">
               Overall: Excellent Progress 🌟
             </span>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-4">
+          <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
-              <TrendingUp className="w-5 h-5 text-teal-600 mx-auto mb-1" />
-              <p className="text-2xl font-bold text-slate-800">12</p>
+              <TrendingUp className="w-5 h-5 text-[#00C896] mx-auto mb-1" />
+              <p className="text-2xl font-bold text-slate-800">{currentKid.level}</p>
               <p className="text-xs text-slate-500 font-medium">Level</p>
             </div>
             <div className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
               <Calendar className="w-5 h-5 text-orange-500 mx-auto mb-1" />
-              <p className="text-2xl font-bold text-slate-800">15</p>
+              <p className="text-2xl font-bold text-slate-800">{currentKid.streakDays}</p>
               <p className="text-xs text-slate-500 font-medium">Day Streak</p>
             </div>
             <div className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
-              <Target className="w-5 h-5 text-purple-600 mx-auto mb-1" />
-              <p className="text-2xl font-bold text-slate-800">20</p>
-              <p className="text-xs text-slate-500 font-medium">
-                Surahs Memorized
+              <Target className="w-5 h-5 text-[#7C5CBF] mx-auto mb-1" />
+              <p className="text-2xl font-bold text-slate-800">
+                {currentKid.masteredSurahIds.length}
               </p>
+              <p className="text-xs text-slate-500 font-medium">Surahs Memorized</p>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-4 text-center border border-slate-100">
+              <TrendingUp className="w-5 h-5 text-blue-500 mx-auto mb-1" />
+              <p className="text-2xl font-bold text-slate-800">
+                {currentKid.xp.toLocaleString()}
+              </p>
+              <p className="text-xs text-slate-500 font-medium">Total XP</p>
             </div>
           </div>
         </section>
 
-        {/* Fund Management Card */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        {/* Wallet Management Card */}
+        <section className="bg-white rounded-2xl shadow-sm border-l-4 border-[#FFD700] p-6">
           <div className="flex items-center gap-2 mb-4">
-            <DollarSign className="w-5 h-5 text-emerald-600" />
-            <h2 className="text-lg font-bold text-slate-800">
-              Fund Management
-            </h2>
+            <Wallet className="w-5 h-5 text-[#FFD700]" />
+            <h2 className="text-lg font-bold text-slate-800">Wallet Management</h2>
           </div>
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
             <div>
               <p className="text-sm text-slate-500">Wallet Balance</p>
-              <p className="text-3xl font-bold text-emerald-600">$45.00</p>
+              <p className="text-3xl font-bold text-[#00C896]">
+                {formatSAR(currentKid.walletHalalas)}
+              </p>
             </div>
-            <button className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm">
-              <Plus className="w-4 h-4" />
-              Add Funds
-            </button>
+            <div className="text-right">
+              <button className="flex items-center gap-2 bg-[#FFD700] hover:bg-amber-500 text-slate-900 font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+                <Plus className="w-4 h-4" />
+                Add Funds
+              </button>
+              <p className="text-xs text-slate-400 mt-1">
+                Top up via Moyasar (mada, STC Pay, Apple Pay)
+              </p>
+            </div>
           </div>
+
           <div className="border-t border-slate-100 pt-4">
             <h3 className="text-sm font-semibold text-slate-600 mb-3">
               Recent Transactions
             </h3>
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-slate-700">Added $20.00</span>
+              {walletTransactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="flex items-center justify-between text-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        tx.amountHalalas >= 0 ? "bg-[#00C896]" : "bg-red-500"
+                      }`}
+                    />
+                    <div>
+                      <span
+                        className={`font-semibold ${
+                          tx.amountHalalas >= 0
+                            ? "text-[#00C896]"
+                            : "text-red-500"
+                        }`}
+                      >
+                        {tx.amountHalalas >= 0 ? "+" : ""}
+                        {formatSAR(tx.amountHalalas)}
+                      </span>
+                      <span className="text-slate-600 ml-2">
+                        {tx.description}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        tx.type === "topup"
+                          ? "bg-blue-100 text-blue-700"
+                          : tx.type === "reward"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : tx.type === "gift"
+                          ? "bg-amber-100 text-amber-700"
+                          : tx.type === "purchase"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {tx.type}
+                    </span>
+                    <span className="text-slate-400 text-xs">
+                      {tx.createdAt}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-slate-400">Mar 15</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-orange-400" />
-                  <span className="text-slate-700">
-                    Ice Cream Trip reward redeemed - $5.00
-                  </span>
-                </div>
-                <span className="text-slate-400">Mar 12</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-slate-700">Added $30.00</span>
-                </div>
-                <span className="text-slate-400">Mar 1</span>
-              </div>
+              ))}
             </div>
-            <div className="mt-4 bg-slate-50 rounded-lg px-4 py-2 text-sm text-slate-500 border border-slate-100">
-              Coin exchange rate:{" "}
+            <div className="mt-4 bg-amber-50 rounded-lg px-4 py-2 text-sm text-slate-500 border border-amber-100">
+              <Wallet className="w-4 h-4 inline-block mr-1 text-[#FFD700]" />
+              Exchange rate:{" "}
               <span className="font-semibold text-slate-700">
-                $1 = 10 coins
+                1 SAR = 100 halalas
               </span>
             </div>
           </div>
+        </section>
+
+        {/* Pending Approvals Card */}
+        <section className="bg-white rounded-2xl shadow-sm border-l-4 border-orange-400 p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Clock className="w-5 h-5 text-orange-500" />
+            <h2 className="text-lg font-bold text-slate-800">
+              2 Pending Approvals ⏳
+            </h2>
+          </div>
+          <div className="space-y-4">
+            {/* Approval 1 */}
+            <div className="bg-orange-50 rounded-xl p-4 border border-orange-200">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <p className="font-semibold text-slate-800">
+                    Gift from Uncle Khalid
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    Amount: <span className="font-bold text-[#00C896]">10.00 SAR</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button className="flex items-center gap-1.5 bg-[#00C896] hover:bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                    <Check className="w-4 h-4" />
+                    Approve
+                  </button>
+                  <button className="flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                    <X className="w-4 h-4" />
+                    Decline
+                  </button>
+                </div>
+              </div>
+            </div>
+            {/* Approval 2 */}
+            <div className="bg-orange-50 rounded-xl p-4 border border-orange-200">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <p className="font-semibold text-slate-800">
+                    Game Time purchase
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    Amount: <span className="font-bold text-red-500">2.50 SAR</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button className="flex items-center gap-1.5 bg-[#00C896] hover:bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                    <Check className="w-4 h-4" />
+                    Approve
+                  </button>
+                  <button className="flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                    <X className="w-4 h-4" />
+                    Decline
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="text-xs text-slate-400 mt-4 flex items-center gap-1">
+            <Shield className="w-3 h-3" />
+            Funds are held safely. Approve to credit {currentKid.displayName}&apos;s wallet.
+          </p>
         </section>
 
         {/* Weekly Activity Chart */}
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="w-5 h-5 text-blue-600" />
-            <h2 className="text-lg font-bold text-slate-800">
-              Weekly Activity
-            </h2>
+            <h2 className="text-lg font-bold text-slate-800">Weekly Activity</h2>
           </div>
           <div className="flex items-end justify-between gap-3 h-48 mb-3">
             {weeklyData.map((minutes, index) => (
@@ -174,12 +303,7 @@ export default function ParentDashboard() {
                   className="w-full rounded-t-lg transition-all"
                   style={{
                     height: `${(minutes / maxMinutes) * 100}%`,
-                    backgroundColor:
-                      minutes >= 45
-                        ? "#10b981"
-                        : minutes >= 30
-                        ? "#3b82f6"
-                        : "#f59e0b",
+                    backgroundColor: getBarColor(minutes),
                   }}
                 />
                 <span className="text-xs text-slate-500 font-medium">
@@ -191,9 +315,7 @@ export default function ParentDashboard() {
           <div className="text-center text-sm text-slate-500 bg-blue-50 rounded-lg py-2 border border-blue-100">
             <Clock className="w-4 h-4 inline-block mr-1 text-blue-500" />
             Average:{" "}
-            <span className="font-semibold text-blue-700">
-              40 min/day
-            </span>{" "}
+            <span className="font-semibold text-blue-700">40 min/day</span>{" "}
             this week
           </div>
         </section>
@@ -202,12 +324,12 @@ export default function ParentDashboard() {
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <Target className="w-5 h-5 text-purple-600" />
+              <Target className="w-5 h-5 text-[#7C5CBF]" />
               <h2 className="text-lg font-bold text-slate-800">
                 Memorization Goals
               </h2>
             </div>
-            <button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition-colors shadow-sm">
+            <button className="flex items-center gap-2 bg-[#7C5CBF] hover:bg-purple-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition-colors shadow-sm">
               <Plus className="w-4 h-4" />
               Set New Goal
             </button>
@@ -217,35 +339,35 @@ export default function ParentDashboard() {
             <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-semibold text-slate-800">
-                  Memorize Surah Al-Mulk by April 15
+                  Surah Al-Mulk
                 </h3>
                 <span className="text-xs bg-emerald-200 text-emerald-800 font-bold px-2.5 py-1 rounded-full">
-                  Complete!
+                  ✅ Complete
                 </span>
               </div>
               <div className="w-full bg-emerald-200 rounded-full h-3 mb-2">
                 <div
-                  className="bg-emerald-500 h-3 rounded-full transition-all"
+                  className="bg-[#00C896] h-3 rounded-full transition-all"
                   style={{ width: "100%" }}
                 />
               </div>
               <p className="text-sm text-emerald-700 font-medium">
-                30/30 verses (100%) ✅
+                30/30 verses (100%)
               </p>
             </div>
             {/* Goal 2 - In progress */}
             <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-semibold text-slate-800">
-                  Memorize Surah Ya-Sin by May 30
+                  Surah Ya-Sin
                 </h3>
-                <span className="text-xs bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-full">
+                <span className="text-xs bg-[#7C5CBF]/10 text-[#7C5CBF] font-bold px-2.5 py-1 rounded-full">
                   In Progress
                 </span>
               </div>
               <div className="w-full bg-slate-200 rounded-full h-3 mb-2">
                 <div
-                  className="bg-blue-500 h-3 rounded-full transition-all"
+                  className="bg-[#7C5CBF] h-3 rounded-full transition-all"
                   style={{ width: "36%" }}
                 />
               </div>
@@ -256,40 +378,79 @@ export default function ParentDashboard() {
           </div>
         </section>
 
-        {/* Screen Time & Controls */}
+        {/* Tajweed Progress */}
+        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <Target className="w-5 h-5 text-[#00C896]" />
+            <h2 className="text-lg font-bold text-slate-800">
+              Tajweed Progress
+            </h2>
+          </div>
+          <div className="space-y-4">
+            {tajweedRules.map((rule) => {
+              const score =
+                currentKid.tajweedScores[rule.key] ?? 0;
+              return (
+                <div key={rule.key}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-700">
+                        {rule.name}
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        {rule.nameArabic}
+                      </span>
+                    </div>
+                    <span
+                      className="text-sm font-bold"
+                      style={{ color: getTajweedColor(score) }}
+                    >
+                      {score}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-3">
+                    <div
+                      className="h-3 rounded-full transition-all"
+                      style={{
+                        width: `${score}%`,
+                        backgroundColor: getTajweedColor(score),
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Controls */}
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center gap-2 mb-5">
             <Settings className="w-5 h-5 text-slate-600" />
-            <h2 className="text-lg font-bold text-slate-800">
-              Screen Time & Controls
-            </h2>
+            <h2 className="text-lg font-bold text-slate-800">Controls</h2>
           </div>
-          <div className="mb-5">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <p className="text-sm text-slate-500">Daily Limit</p>
-                <p className="text-lg font-bold text-slate-800">45 minutes</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-slate-500">Today&apos;s Usage</p>
-                <p className="text-lg font-bold text-blue-600">28 minutes</p>
-              </div>
-            </div>
-            <div className="w-full bg-slate-200 rounded-full h-4">
-              <div
-                className="bg-gradient-to-r from-blue-400 to-blue-600 h-4 rounded-full transition-all relative"
-                style={{ width: `${(28 / 45) * 100}%` }}
-              >
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-white">
-                  62%
+          <div className="space-y-4">
+            {/* Toggle: Daily screen limit */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Clock className="w-4 h-4 text-slate-500" />
+                <span className="text-sm text-slate-700 font-medium">
+                  Daily screen limit: 45 min
                 </span>
               </div>
+              <button
+                onClick={() => setScreenLimit(!screenLimit)}
+                className={`w-11 h-6 rounded-full transition-colors relative ${
+                  screenLimit ? "bg-[#00C896]" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                    screenLimit ? "left-[1.4rem]" : "left-0.5"
+                  }`}
+                />
+              </button>
             </div>
-            <p className="text-xs text-slate-400 mt-1">
-              17 minutes remaining today
-            </p>
-          </div>
-          <div className="border-t border-slate-100 pt-4 space-y-4">
             {/* Toggle: Allow community features */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -301,12 +462,12 @@ export default function ParentDashboard() {
               <button
                 onClick={() => setAllowCommunity(!allowCommunity)}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
-                  allowCommunity ? "bg-emerald-500" : "bg-slate-300"
+                  allowCommunity ? "bg-[#00C896]" : "bg-slate-300"
                 }`}
               >
                 <span
                   className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                    allowCommunity ? "translate-x-5.5 left-[1.4rem]" : "left-0.5"
+                    allowCommunity ? "left-[1.4rem]" : "left-0.5"
                   }`}
                 />
               </button>
@@ -322,7 +483,7 @@ export default function ParentDashboard() {
               <button
                 onClick={() => setAllowVideoUploads(!allowVideoUploads)}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
-                  allowVideoUploads ? "bg-emerald-500" : "bg-slate-300"
+                  allowVideoUploads ? "bg-[#00C896]" : "bg-slate-300"
                 }`}
               >
                 <span
@@ -332,94 +493,26 @@ export default function ParentDashboard() {
                 />
               </button>
             </div>
-            {/* Toggle: Notification sounds */}
+            {/* Toggle: Moyasar auto-top-up */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Bell className="w-4 h-4 text-slate-500" />
+                <Wallet className="w-4 h-4 text-slate-500" />
                 <span className="text-sm text-slate-700 font-medium">
-                  Notification sounds
+                  Moyasar auto-top-up
                 </span>
               </div>
               <button
-                onClick={() => setNotificationSounds(!notificationSounds)}
+                onClick={() => setAutoTopUp(!autoTopUp)}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
-                  notificationSounds ? "bg-emerald-500" : "bg-slate-300"
+                  autoTopUp ? "bg-[#00C896]" : "bg-slate-300"
                 }`}
               >
                 <span
                   className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                    notificationSounds ? "left-[1.4rem]" : "left-0.5"
+                    autoTopUp ? "left-[1.4rem]" : "left-0.5"
                   }`}
                 />
               </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Recent Recitation Videos */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <div className="flex items-center gap-2 mb-5">
-            <Video className="w-5 h-5 text-rose-600" />
-            <h2 className="text-lg font-bold text-slate-800">
-              Recent Recitation Videos
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Video Card 1 */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <div className="bg-gradient-to-br from-teal-100 to-emerald-100 h-36 flex items-center justify-center relative">
-                <Video className="w-12 h-12 text-teal-400" />
-                <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs font-medium px-2 py-0.5 rounded">
-                  3:24
-                </span>
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-slate-800">
-                  Surah Al-Mulk
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  <Calendar className="w-3 h-3 inline-block mr-1" />
-                  March 20, 2026
-                </p>
-                <div className="flex gap-2 mt-3">
-                  <button className="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded-lg transition-colors">
-                    <Eye className="w-4 h-4" />
-                    Watch
-                  </button>
-                  <button className="flex-1 flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold py-2 rounded-lg transition-colors border border-slate-200">
-                    <TrendingUp className="w-4 h-4" />
-                    Share
-                  </button>
-                </div>
-              </div>
-            </div>
-            {/* Video Card 2 */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <div className="bg-gradient-to-br from-purple-100 to-pink-100 h-36 flex items-center justify-center relative">
-                <Video className="w-12 h-12 text-purple-400" />
-                <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs font-medium px-2 py-0.5 rounded">
-                  2:15
-                </span>
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-slate-800">
-                  Surah Ya-Sin (Verses 1-30)
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  <Calendar className="w-3 h-3 inline-block mr-1" />
-                  March 18, 2026
-                </p>
-                <div className="flex gap-2 mt-3">
-                  <button className="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded-lg transition-colors">
-                    <Eye className="w-4 h-4" />
-                    Watch
-                  </button>
-                  <button className="flex-1 flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold py-2 rounded-lg transition-colors border border-slate-200">
-                    <TrendingUp className="w-4 h-4" />
-                    Share
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         </section>
